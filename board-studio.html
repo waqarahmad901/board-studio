@@ -37,9 +37,9 @@
     -webkit-font-smoothing:antialiased;
   }
   /* ---------- shell ---------- */
-  .shell{display:grid;grid-template-columns:190px minmax(0,1fr) 230px;grid-template-rows:auto 1fr;gap:1px;height:100vh;background:var(--trace-dim)}
-  .shell.left-collapsed{grid-template-columns:42px minmax(0,1fr) 230px}
-  .shell.right-collapsed{grid-template-columns:190px minmax(0,1fr) 42px}
+  .shell{display:grid;grid-template-columns:184px minmax(0,1fr) 272px;grid-template-rows:auto minmax(0,1fr);gap:1px;height:100vh;background:var(--trace-dim)}
+  .shell.left-collapsed{grid-template-columns:42px minmax(0,1fr) 272px}
+  .shell.right-collapsed{grid-template-columns:184px minmax(0,1fr) 42px}
   .shell.left-collapsed.right-collapsed{grid-template-columns:42px minmax(0,1fr) 42px}
   header{
     grid-column:1/-1;background:var(--board);
@@ -50,7 +50,34 @@
   .mark b{color:var(--flux);font-weight:600}
   .tagline{font-family:var(--font-mono);font-size:11px;color:var(--tin-dim);letter-spacing:.04em}
   .spacer{flex:1}
-  aside,.rail{background:var(--board);padding:14px;overflow-y:auto}
+  header button,header select{white-space:nowrap}
+  @media (max-width:1400px){.tagline{display:none}}
+  aside,.rail{background:var(--board);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .rail-head{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:10px 12px 0}
+  .rail-head h2{flex:1;margin:0;border:0;padding:0}
+  .rail-toggle{flex:0 0 auto;padding:2px 7px;line-height:1.2;font-size:14px}
+  .rail-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 16px}
+  /* ---------- tabs ---------- */
+  .tabs{flex:1;display:flex;gap:2px;min-width:0}
+  .tabs button{flex:1;min-width:0;padding:6px 2px;font-size:11px;border-color:transparent;background:transparent;color:var(--tin-dim)}
+  .tabs button:hover{color:var(--tin);background:var(--board-hi)}
+  .tabs button[aria-selected=true]{color:var(--flux);border-color:transparent;border-bottom:2px solid var(--flux);background:var(--board-hi)}
+  .rail .rail-head{border-bottom:1px solid var(--trace-dim);padding-bottom:0}
+  .tab-panel[hidden]{display:none}
+  /* ---------- collapsible help ---------- */
+  details.help{margin-top:7px}
+  details.help summary{cursor:pointer;font-family:var(--font-ui);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--trace);list-style:none}
+  details.help summary::-webkit-details-marker{display:none}
+  details.help summary::before{content:"?";display:inline-block;width:12px;height:12px;margin-right:5px;border:1px solid var(--flux-dim);border-radius:50%;
+    font-size:9px;line-height:11px;text-align:center;color:var(--flux);vertical-align:1px}
+  details.help[open] summary{color:var(--tin-dim)}
+  details.help .note{margin-top:5px}
+  /* ---------- board setup dialog ---------- */
+  .dlg{margin:auto;width:min(420px,92vw);background:var(--board);color:var(--tin);border:1px solid var(--trace);border-radius:4px;padding:16px 18px;box-shadow:0 20px 60px #000c}
+  .dlg::backdrop{background:#000a}
+  .dlg-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .dlg-head h2{flex:1;margin:0}
+  .dlg-head button{padding:2px 8px}
   main{background:var(--solder);display:flex;flex-direction:column;overflow:hidden}
 
   h2{
@@ -102,7 +129,16 @@
   #inkChip{height:26px;border-radius:2px;border:1px solid var(--trace-dim);margin-bottom:8px}
 
   /* ---------- canvas stage ---------- */
-  .stage{flex:1;display:flex;align-items:center;justify-content:center;padding:18px;min-height:0;overflow:auto}
+  .stage{flex:1;display:flex;padding:18px;min-height:0;overflow:auto;position:relative}
+  .stage.pan-ready,.stage.pan-ready #grid{cursor:grab}
+  .stage.panning,.stage.panning #grid{cursor:grabbing}
+  .board-tags{position:absolute;left:14px;top:1px;height:12px;font-family:var(--font-mono);font-size:9px;color:var(--flux)}
+  .board-tags span{position:absolute;top:0;white-space:nowrap;padding-left:3px;border-left:1px solid var(--flux-dim)}
+  .canvas-bar{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:4px 12px;background:var(--board);border-top:1px solid var(--trace-dim)}
+  .canvas-bar .spacer{flex:1}
+  .canvas-bar button{padding:2px 9px;min-width:30px}
+  #zoomTxt{min-width:64px;text-align:center}
+  #zoomFit.on{background:var(--flux-dim);border-color:var(--flux);color:#fff}
   .board-frame{
     position:relative;flex:0 0 auto;margin:auto;padding:14px;border-radius:14px;
     background:linear-gradient(160deg,#151a21,#080b10);
@@ -116,29 +152,37 @@
   }
 
   /* ---------- timeline ---------- */
-  .timeline{background:var(--board);border-top:1px solid var(--trace-dim);padding:9px 12px 12px}
-  .tl-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-  .tl-head h2{border:0;margin:0;padding:0;flex:1}
+  .timeline{flex:0 0 auto;background:var(--board);border-top:1px solid var(--trace-dim);padding:9px 12px 10px}
+  .tl-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .tl-head h2{border:0;margin:0 6px 0 0;padding:0}
+  .tl-head .spacer{flex:1}
+  .transport{display:flex;gap:2px}
+  .tl-head button{padding:5px 8px;font-size:12px}
+  #scrub{width:130px;flex:0 1 130px;min-width:70px}
+  #tlInfo{white-space:nowrap}
+  .tl-onion{margin:0;display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0}
+  .tl-onion input{width:auto;accent-color:var(--flux)}
+  .show-row{display:flex;align-items:center;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;border-bottom:1px dashed var(--trace-dim)}
+  .show-row .show-lbl{flex:0 0 auto;font-family:var(--font-mono);font-size:10px;color:var(--tin-dim);margin-right:4px;white-space:nowrap}
+  .show-chip{flex:0 0 auto;display:flex;align-items:baseline;gap:6px;padding:3px 8px;text-transform:none;letter-spacing:.02em}
+  .show-chip em{font-family:var(--font-mono);font-size:10px;font-style:normal;color:var(--tin-dim)}
+  .show-chip.on{border-color:var(--flux);background:#2a1c0c}
+  .show-chip.drop-before,.cell.drop-before{box-shadow:-3px 0 0 var(--flux)}
+  .show-chip.drop-after,.cell.drop-after{box-shadow:3px 0 0 var(--flux)}
+  .show-chip.dragging,.cell.dragging{opacity:.4}
   .timeline.collapsed .tl-head{margin-bottom:0}
-  .timeline.collapsed .tl-head>:not(h2):not(#toggleFrames),
-  .timeline.collapsed .strip{display:none}
-  .timeline:not(.collapsed) #toggleFrames{background:var(--flux-dim);border-color:var(--flux);color:#fff}
-  .panel-section.collapsed .panel-content{display:none}
-  .section-heading{display:flex;align-items:flex-start;gap:6px}
-  .section-heading h2{flex:1}
-  .section-heading button{flex:0 0 auto;padding:2px 6px;line-height:1.2}
-  aside.collapsed,.rail.collapsed{padding:8px 4px;overflow:hidden}
-  aside.collapsed>:not(:first-child),.rail.collapsed>:not(:first-child){display:none}
-  aside.collapsed .panel-content,.rail.collapsed .panel-content,
-  aside.collapsed .section-heading h2,.rail.collapsed .section-heading h2{display:none}
-  aside.collapsed .section-heading,.rail.collapsed .section-heading{justify-content:center}
-  aside.collapsed .section-heading button,.rail.collapsed .section-heading button{
-    background:var(--flux-dim);border-color:var(--flux);color:#fff
-  }
-  .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:5px;min-height:62px}
+  .timeline.collapsed .tl-head>:not(h2):not(#toggleFrames):not(.transport),
+  .timeline.collapsed .tl-body{display:none}
+  aside.collapsed .rail-body,.rail.collapsed .rail-body,
+  aside.collapsed .rail-head h2,.rail.collapsed .tabs{display:none}
+  aside.collapsed .rail-head,.rail.collapsed .rail-head{justify-content:center;padding:10px 4px;border:0}
+  aside.collapsed .rail-toggle,.rail.collapsed .rail-toggle{background:var(--flux-dim);border-color:var(--flux);color:#fff}
+  .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:5px;min-height:70px}
   .cell{position:relative;flex:0 0 auto;border:1px solid var(--trace-dim);border-radius:2px;
     background:#050806;cursor:pointer;padding:0;line-height:0}
+  .cell.sel{border-color:var(--flux-dim);background:#1d150b}
   .cell.on{border-color:var(--flux);box-shadow:0 0 0 1px var(--flux)}
+  .cell canvas{display:block;padding:3px}
   .cell i{position:absolute;top:1px;left:2px;font-family:var(--font-mono);font-size:9px;
     font-style:normal;color:#fff9;text-shadow:0 0 3px #000}
   /* ---------- designs ---------- */
@@ -163,7 +207,7 @@
     .shell.left-collapsed,.shell.right-collapsed,.shell.left-collapsed.right-collapsed{
       grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto
     }
-    aside,.rail{max-height:200px}
+    aside,.rail{max-height:240px}
     aside.collapsed,.rail.collapsed{max-height:42px}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -190,6 +234,7 @@
     <div class="mark">Board <b>Studio</b></div>
     <div class="tagline">20-port HD controller · W25Q64 · nibble RGB</div>
     <div class="spacer"></div>
+    <button id="boardSetupBtn" type="button" title="Board size, controllers and repeat">Board setup <span id="boardSetupTxt" class="readout"></span></button>
     <div class="sig"><span class="dot ok" id="sigDot"></span><span id="sigTxt">built-in signature ready</span></div>
     <button id="loadRef">Open .bin</button>
     <button id="mergeRef">Import multiple .bin</button>
@@ -204,35 +249,15 @@
     <input type="file" id="mergeFile" class="hidden" accept=".bin" multiple>
   </header>
 
-  <!-- ── left rail: board + tools ── -->
-  <aside>
-    <section class="panel-section">
-      <div class="section-heading">
-        <h2>Board</h2>
-        <button type="button" data-collapse-toggle aria-expanded="true" aria-controls="boardPanelContent"
-          aria-label="Close Board panel" title="Close Board panel">📌</button>
-      </div>
-      <div class="panel-content" id="boardPanelContent">
-        <div class="row field">
-          <div><label for="gw">Lines / board</label><input type="number" id="gw" value="20" min="1" max="20"></div>
-          <div><label for="gh">Bulbs / line</label><input type="number" id="gh" value="25" min="1" max="200"></div>
-        </div>
-        <div class="field">
-          <label for="nctrl">Controllers <span id="ctrlTxt" class="readout"></span></label>
-          <input type="number" id="nctrl" value="1" min="1" max="8">
-        </div>
-        <label class="chk"><input type="checkbox" id="repH"> Repeat current design on every board — copy board 1 across</label>
-        <button id="resize" style="width:100%">Apply size</button>
-        <div class="row field" style="margin-top:7px">
-          <div><label for="repN">Repeat ↕ (times)</label><input type="number" id="repN" value="4" min="2" max="20"></div>
-          <div style="align-self:end"><button id="repV" style="width:100%">Repeat design</button></div>
-        </div>
-        <p class="note">Copies the whole board downward N times in every design — a 20×20 drawing repeated 4× becomes 20×80 (max 200 bulbs / line).</p>
-        <p class="note" style="margin-top:7px">One board drives up to <b>20 lines</b>. Set <b>Controllers</b> to 2 and the canvas doubles in width — draw one big picture, and Export writes <b>one .bin per board</b> (BOARD_1, BOARD_2 …), each with matching timing. Bulb <b>1</b> is top-left; lines run top→bottom, counting left→right.</p>
-      </div>
-    </section>
 
-    <h2>Tool</h2>
+  <!-- ── left rail: tools + ink ── -->
+  <aside id="leftRail">
+    <div class="rail-head">
+      <h2>Tools</h2>
+      <button type="button" class="rail-toggle" data-collapse-toggle data-name="Tools" aria-expanded="true"
+        aria-controls="leftBody" aria-label="Close Tools panel" title="Close Tools panel">«</button>
+    </div>
+    <div class="rail-body" id="leftBody">
     <div class="tools">
       <button data-tool="pencil" class="on">Pencil</button>
       <button data-tool="eraser">Eraser</button>
@@ -257,28 +282,6 @@
       <button id="rainbowV">Rainbow ↕</button>
     </div>
 
-    <h2>Move drawing</h2>
-    <div class="field">
-      <label for="mvDir">Direction</label>
-      <select id="mvDir">
-        <option value="lr">Left → Right</option>
-        <option value="rl">Right → Left</option>
-        <option value="tb">Top → Bottom</option>
-        <option value="bt">Bottom → Top</option>
-        <option value="zin">Zoom in</option>
-        <option value="zout">Zoom out</option>
-      </select>
-    </div>
-    <div class="row field">
-      <div><label for="mvN">Frames</label><input type="number" id="mvN" min="2" max="300" value="40"></div>
-      <div><label for="mvInto">Into</label>
-        <select id="mvInto"><option value="replace">Replace this design</option><option value="new">New design</option><option value="cur">Add to this design</option></select>
-      </div>
-    </div>
-    <label class="chk"><input type="checkbox" id="mvWrap"> Wrap — loop seamlessly</label>
-    <button class="go" id="mvGo" style="width:100%">Animate drawing</button>
-    <p class="note" style="margin-top:7px">Slides the frame you're on across the board. <b>Wrap</b> scrolls it round the edges in an endless loop; off, it enters one side and exits the other.<br><b>Zoom in</b> grows the drawing from its size until it fills the board; <b>Zoom out</b> shrinks it until it disappears. Wrap doesn't apply to zoom.</p>
-
     <h2>Ink</h2>
     <div id="inkChip"></div>
     <label for="inkHex">Hex color</label>
@@ -288,15 +291,25 @@
     <div class="chan"><span>G</span><input type="range" id="cg" min="0" max="15" value="0"><output id="og">0</output></div>
     <div class="chan"><span>B</span><input type="range" id="cb" min="0" max="15" value="0"><output id="ob">0</output></div>
     <p class="note">Hex colors are rounded to the nearest supported value: 16 levels per channel.</p>
+    </div>
   </aside>
 
   <!-- ── centre: canvas + timeline ── -->
   <main>
-    <div class="stage">
-      <div class="board-frame">
+    <div class="stage" id="stage">
+      <div class="board-frame" id="boardFrame">
+        <div class="board-tags" id="boardTags"></div>
         <canvas id="grid"></canvas>
         <div class="rulers"><span id="rulL">↓ bulb 1 top-left</span><span id="rulR">500</span></div>
       </div>
+    </div>
+    <div class="canvas-bar">
+      <span id="hoverTxt" class="readout"></span>
+      <span class="spacer"></span>
+      <button id="zoomOut" type="button" title="Zoom out (Ctrl + scroll)">−</button>
+      <button id="zoomFit" type="button" title="Fit the board to the window (0)">Fit</button>
+      <span id="zoomTxt" class="readout"></span>
+      <button id="zoomIn" type="button" title="Zoom in (Ctrl + scroll)">+</button>
     </div>
     <div class="aibar">
       <div class="ai-log" id="aiLog"></div>
@@ -315,32 +328,52 @@
     </div>
     <div class="timeline">
       <div class="tl-head">
-        <h2>Frames</h2>
-        <button id="toggleFrames" type="button" aria-expanded="true" aria-controls="strip"
-          aria-label="Close Frames box" title="Close Frames box">📌</button>
-        <label style="margin:0;display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0">
-          <input type="checkbox" id="onion" style="width:auto"> Onion skin
+        <h2>Timeline</h2>
+        <div class="transport">
+          <button id="tFirst" type="button" title="First frame (Home)">|◀</button>
+          <button id="tPrev" type="button" title="Previous frame (←)">◀</button>
+          <button id="play" type="button" title="Play this design on a loop">▶ Play</button>
+          <button id="tNext" type="button" title="Next frame (→)">▶</button>
+          <button id="tLast" type="button" title="Last frame (End)">▶|</button>
+          <button id="playAll" type="button" title="Play every design in show order, each for its repeat count">▶▶ Show</button>
+        </div>
+        <input type="range" id="scrub" min="1" max="1" value="1" aria-label="Scrub frames" title="Drag to scrub through frames">
+        <span id="tlInfo" class="readout"></span>
+        <span class="spacer"></span>
+        <label class="tl-onion">
+          <input type="checkbox" id="onion"> Onion skin
         </label>
-        <button id="play">▶ Play design</button>
-        <button id="playAll">▶▶ Play show</button>
-        <button id="addF">+ Frame</button>
-        <button id="dupF">Duplicate</button>
-        <button id="delF">Delete</button>
-        <button id="thinF" title="Drop every 2nd frame — plays twice as fast on the board too, even when the speed byte is already at its fastest">×2 speed</button>
+        <button id="addF" type="button">+ Frame</button>
+        <button id="dupF" type="button" title="Duplicate the selected frame(s)">Duplicate</button>
+        <button id="delF" type="button" title="Delete the selected frame(s) (Del)">Delete</button>
+        <button id="thinF" type="button" title="Drop every 2nd frame — plays twice as fast on the board too, even when the speed byte is already at its fastest">×2 speed</button>
+        <button id="toggleFrames" type="button" aria-expanded="true" aria-controls="tlBody"
+          aria-label="Close Timeline" title="Close Timeline">▾</button>
       </div>
-      <div class="strip" id="strip"></div>
+      <div class="tl-body" id="tlBody">
+        <div class="show-row" id="showRow"></div>
+        <div class="strip" id="strip" title="Click to select · Shift-click for a range · Ctrl-click to add · drag to reorder"></div>
+      </div>
     </div>
   </main>
 
-  <!-- ── right rail: designs + effects + export ── -->
-  <div class="rail">
-    <section class="panel-section">
-      <div class="section-heading">
+  <!-- ── right rail: tabbed panels ── -->
+  <div class="rail" id="rightRail">
+    <div class="rail-head">
+      <nav class="tabs" role="tablist" aria-label="Panels">
+        <button type="button" role="tab" data-tab="designs">Designs</button>
+        <button type="button" role="tab" data-tab="effects">Effects</button>
+        <button type="button" role="tab" data-tab="text">Text</button>
+        <button type="button" role="tab" data-tab="import">Import</button>
+        <button type="button" role="tab" data-tab="output">Output</button>
+      </nav>
+      <button type="button" class="rail-toggle" data-collapse-toggle data-name="Panels" aria-expanded="true"
+        aria-controls="rightBody" aria-label="Close Panels" title="Close Panels">»</button>
+    </div>
+    <div class="rail-body" id="rightBody">
+      <section class="tab-panel" role="tabpanel" data-panel="designs">
         <h2>Designs</h2>
-        <button type="button" data-collapse-toggle aria-expanded="true" aria-controls="designsPanelContent"
-          aria-label="Close Designs panel" title="Close Designs panel">📌</button>
-      </div>
-      <div class="panel-content" id="designsPanelContent">
+
         <div class="dlist" id="dlist"></div>
         <div class="row">
           <button id="addD">+ Design</button>
@@ -350,10 +383,8 @@
         <div id="mergeLayers"></div>
         <button id="mergeAdd" type="button" style="width:100%;margin-bottom:6px">+ Add layer</button>
         <button class="go" id="mergeDesigns" type="button" style="width:100%">Merge as new design</button>
-        <p class="note" style="margin-top:6px">Layer 0 is the base; each next layer sits on top. Black pixels in upper layers are transparent. Every layer keeps its own speed — the merged design runs at the fastest layer's speed and slower layers hold their frames longer.</p>
-      </div>
-    </section>
-
+        <details class="help"><summary>How it works</summary><p class="note">Layer 0 is the base; each next layer sits on top. Black pixels in upper layers are transparent. Every layer keeps its own speed — the merged design runs at the fastest layer's speed and slower layers hold their frames longer.</p></details>
+      
     <h2>My effects</h2>
     <div class="field">
       <label for="cfxName">Save current design as</label>
@@ -373,8 +404,10 @@
       <button id="cfxImport">Import file</button>
     </div>
     <input type="file" id="cfxFile" class="hidden" accept=".json" multiple>
-    <p class="note" style="margin-top:7px">Your own designs, reusable like built-in effects. Launch with <b>start-studio.bat</b> to keep them as real files in the <b>effects</b> folder (safest — survives clearing browser data). Opened directly, they fall back to browser storage. <b>Export</b> makes a backup file either way.</p>
+    <details class="help"><summary>How it works</summary><p class="note">Your own designs, reusable like built-in effects. Launch with <b>start-studio.bat</b> to keep them as real files in the <b>effects</b> folder (safest — survives clearing browser data). Opened directly, they fall back to browser storage. <b>Export</b> makes a backup file either way.</p></details>
 
+      </section>
+      <section class="tab-panel" role="tabpanel" data-panel="effects">
     <h2>Effects</h2>
     <div class="field">
       <label for="fx">Effect</label>
@@ -419,6 +452,30 @@
     <button class="go" id="fxGo" style="width:100%">Generate frames</button>
     <p class="note" style="margin-top:7px">Bakes a Jinx-style animation into real frames — preview it, tweak it, export it.</p>
 
+    <h2>Move drawing</h2>
+    <div class="field">
+      <label for="mvDir">Direction</label>
+      <select id="mvDir">
+        <option value="lr">Left → Right</option>
+        <option value="rl">Right → Left</option>
+        <option value="tb">Top → Bottom</option>
+        <option value="bt">Bottom → Top</option>
+        <option value="zin">Zoom in</option>
+        <option value="zout">Zoom out</option>
+      </select>
+    </div>
+    <div class="row field">
+      <div><label for="mvN">Frames</label><input type="number" id="mvN" min="2" max="300" value="40"></div>
+      <div><label for="mvInto">Into</label>
+        <select id="mvInto"><option value="replace">Replace this design</option><option value="new">New design</option><option value="cur">Add to this design</option></select>
+      </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="mvWrap"> Wrap — loop seamlessly</label>
+    <button class="go" id="mvGo" style="width:100%">Animate drawing</button>
+    <details class="help"><summary>How it works</summary><p class="note">Slides the frame you're on across the board. <b>Wrap</b> scrolls it round the edges in an endless loop; off, it enters one side and exits the other.<br><b>Zoom in</b> grows the drawing from its size until it fills the board; <b>Zoom out</b> shrinks it until it disappears. Wrap doesn't apply to zoom.</p></details>
+
+      </section>
+      <section class="tab-panel" role="tabpanel" data-panel="text">
     <h2>Text</h2>
     <div class="field">
       <label for="txt">Message</label>
@@ -434,30 +491,10 @@
     </div>
     <label class="chk"><input type="checkbox" id="txtRainbow"> Rainbow letters</label>
     <button class="go" id="txtGo" style="width:100%">Render text</button>
-    <p class="note" style="margin-top:7px">A–Z 0–9 use a crisp 5×7 font. <b>Arabic / اردو</b> works too — type it and the letters join and shape themselves automatically. Uses ink colour unless rainbow is on.</p>
+    <details class="help"><summary>How it works</summary><p class="note">A–Z 0–9 use a crisp 5×7 font. <b>Arabic / اردو</b> works too — type it and the letters join and shape themselves automatically. Uses ink colour unless rainbow is on.</p></details>
 
-    <h2>Playback</h2>
-    <div class="field">
-      <label for="speed">Speed byte <span id="speedTxt" class="readout"></span></label>
-      <input type="range" id="speed" min="1" max="100" value="30">
-    </div>
-    <div class="field">
-      <label for="calib">Preview timing — ms per speed unit</label>
-      <input type="number" id="calib" min="0.05" max="20" step="0.05" value="2">
-    </div>
-    <p class="note">Preview only — never written to the .bin. Dial this until the editor matches your board.</p>
-    <div class="field">
-      <label for="repeat">Repeat — loops before next design</label>
-      <input type="number" id="repeat" min="1" max="255" value="2">
-    </div>
-    <p class="note">Repeat is the byte at 0x100. Loops-per-design is the best reading of it — confirm on the board.</p>
-
-    <h2>Pixel display</h2>
-    <div class="field">
-      <label for="pixelSize">Pixel size <span id="pixelSizeTxt" class="readout">16 px</span></label>
-      <input type="range" id="pixelSize" min="2" max="40" value="16">
-    </div>
-
+      </section>
+      <section class="tab-panel" role="tabpanel" data-panel="import">
     <h2>Import</h2>
     <div class="field">
       <label for="imgFx">Animate</label>
@@ -493,7 +530,31 @@
     <input type="file" id="imgFile" class="hidden" accept="image/*">
     <button id="vidBtn" style="width:100%;margin-top:6px">Video / GIF → frames</button>
     <input type="file" id="vidFile" class="hidden" accept="video/mp4,video/webm,video/*,image/gif">
-    <p class="note" style="margin-top:7px"><b>Fit</b> keeps the picture's shape (no squishing) — best for logos &amp; flags. <b>Crop</b> fills the board and trims overflow. <b>Stretch</b> forces it to fill (distorts). High-quality downscale keeps thin details sharp. <b>Crisp pixels</b> gives each LED the main colour under it instead of a blurry blend — untick it for soft photo shading.<br><br><b>Video / GIF</b> takes <i>Frames</i> snapshots spread across the clip — MP4, WebM and animated GIF. AVI isn't supported by browsers; convert it to MP4 first.</p>
+    <details class="help"><summary>How it works</summary><p class="note"><b>Fit</b> keeps the picture's shape (no squishing) — best for logos &amp; flags. <b>Crop</b> fills the board and trims overflow. <b>Stretch</b> forces it to fill (distorts). High-quality downscale keeps thin details sharp. <b>Crisp pixels</b> gives each LED the main colour under it instead of a blurry blend — untick it for soft photo shading.<br><br><b>Video / GIF</b> takes <i>Frames</i> snapshots spread across the clip — MP4, WebM and animated GIF. AVI isn't supported by browsers; convert it to MP4 first.</p></details>
+
+      </section>
+      <section class="tab-panel" role="tabpanel" data-panel="output">
+    <h2>Playback</h2>
+    <div class="field">
+      <label for="speed">Speed byte <span id="speedTxt" class="readout"></span></label>
+      <input type="range" id="speed" min="1" max="100" value="30">
+    </div>
+    <div class="field">
+      <label for="calib">Preview timing — ms per speed unit</label>
+      <input type="number" id="calib" min="0.05" max="20" step="0.05" value="2">
+    </div>
+    <p class="note">Preview only — never written to the .bin. Dial this until the editor matches your board.</p>
+    <div class="field">
+      <label for="repeat">Repeat — loops before next design</label>
+      <input type="number" id="repeat" min="1" max="255" value="2">
+    </div>
+    <details class="help"><summary>How it works</summary><p class="note">Repeat is the byte at 0x100. Loops-per-design is the best reading of it — confirm on the board.</p></details>
+
+    <h2>Canvas zoom</h2>
+    <div class="field">
+      <label for="pixelSize">Pixel size <span id="pixelSizeTxt" class="readout">16 px</span></label>
+      <input type="range" id="pixelSize" min="2" max="60" value="16">
+    </div>
 
     <h2>Output</h2>
     <div class="readout" id="stats"></div>
@@ -502,8 +563,35 @@
       file needed. Opening a .bin still loads its designs and adopts its signature.
       Frames write from 0xC00, <b id="fbytes">750</b> bytes each.
     </p>
+      </section>
+    </div>
   </div>
 </div>
+
+<dialog id="boardDlg" class="dlg" aria-labelledby="boardDlgTitle">
+  <div class="dlg-head">
+    <h2 id="boardDlgTitle">Board setup</h2>
+    <button type="button" id="boardDlgClose" aria-label="Close" title="Close (Esc)">✕</button>
+  </div>
+
+        <div class="row field">
+          <div><label for="gw">Lines / board</label><input type="number" id="gw" value="20" min="1" max="20"></div>
+          <div><label for="gh">Bulbs / line</label><input type="number" id="gh" value="25" min="1" max="200"></div>
+        </div>
+        <div class="field">
+          <label for="nctrl">Controllers <span id="ctrlTxt" class="readout"></span></label>
+          <input type="number" id="nctrl" value="1" min="1" max="8">
+        </div>
+        <label class="chk"><input type="checkbox" id="repH"> Repeat current design on every board — copy board 1 across</label>
+        <button id="resize" style="width:100%">Apply size</button>
+        <div class="row field" style="margin-top:7px">
+          <div><label for="repN">Repeat ↕ (times)</label><input type="number" id="repN" value="4" min="2" max="20"></div>
+          <div style="align-self:end"><button id="repV" style="width:100%">Repeat design</button></div>
+        </div>
+        <details class="help"><summary>How it works</summary><p class="note">Copies the whole board downward N times in every design — a 20×20 drawing repeated 4× becomes 20×80 (max 200 bulbs / line).</p></details>
+        <details class="help"><summary>How it works</summary><p class="note">One board drives up to <b>20 lines</b>. Set <b>Controllers</b> to 2 and the canvas doubles in width — draw one big picture, and Export writes <b>one .bin per board</b> (BOARD_1, BOARD_2 …), each with matching timing. Bulb <b>1</b> is top-left; lines run top→bottom, counting left→right.</p></details>
+      
+</dialog>
 
 <script>
 (() => {
@@ -662,14 +750,116 @@
   const cv = document.getElementById("grid"), cx = cv.getContext("2d");
   let cell = 16;
 
+  // "fit" sizes the bulbs so the whole board fills the stage; any manual zoom turns it off
+  const stageEl = document.getElementById("stage");
+  const ZOOM_MIN = 2, ZOOM_MAX = 60;
+  let fitMode = true;
+  function fitCell() {
+    const pad = 36 + 28 + 2;                             // stage padding + board-frame padding
+    const aw = stageEl.clientWidth - pad, ah = stageEl.clientHeight - pad;
+    return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.floor(Math.min(aw / W, ah / H)) || ZOOM_MIN));
+  }
   function fitCanvas() {
-    cell = +document.getElementById("pixelSize").value;
-    cv.width = W * cell; cv.height = H * cell;
-    document.getElementById("pixelSizeTxt").textContent = `${cell} px`;
+    const slider = document.getElementById("pixelSize");
+    if (fitMode) slider.value = fitCell();
+    cell = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, +slider.value));
+    if (cv.width !== W * cell || cv.height !== H * cell) { cv.width = W * cell; cv.height = H * cell; }
+    const label = `${cell} px${fitMode ? " · fit" : ""}`;
+    document.getElementById("pixelSizeTxt").textContent = label;
+    document.getElementById("zoomTxt").textContent = label;
+    document.getElementById("zoomFit").classList.toggle("on", fitMode);
+    boardTags();
     draw();
   }
+  function boardTags() {
+    const el = document.getElementById("boardTags");
+    el.replaceChildren();
+    if (nBoards < 2) return;
+    for (let b = 0; b < nBoards; b++) {
+      const t = document.createElement("span");
+      t.style.left = `${b * portsPer * cell}px`;
+      t.textContent = `BOARD ${b + 1}`;
+      el.appendChild(t);
+    }
+  }
+  // zoom to `next` px per bulb, keeping the bulb under (clientX, clientY) in place
+  function zoomTo(next, clientX, clientY) {
+    next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(next)));
+    const r = cv.getBoundingClientRect();
+    if (clientX === undefined) { clientX = r.left + r.width / 2; clientY = r.top + r.height / 2; }
+    const fx = (clientX - r.left) / r.width, fy = (clientY - r.top) / r.height;
+    fitMode = false;
+    document.getElementById("pixelSize").value = next;
+    fitCanvas();
+    const n = cv.getBoundingClientRect();
+    stageEl.scrollLeft += n.left + fx * n.width - clientX;
+    stageEl.scrollTop += n.top + fy * n.height - clientY;
+  }
+  const zoomStep = (dir) => cell + dir * (cell < 8 ? 1 : cell < 20 ? 2 : 4);
+  document.getElementById("pixelSize").addEventListener("input", () => { fitMode = false; fitCanvas(); });
+  document.getElementById("zoomIn").onclick = () => zoomTo(zoomStep(1));
+  document.getElementById("zoomOut").onclick = () => zoomTo(zoomStep(-1));
+  document.getElementById("zoomFit").onclick = () => { fitMode = true; fitCanvas(); };
+  stageEl.addEventListener("wheel", (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    zoomTo(zoomStep(e.deltaY < 0 ? 1 : -1), e.clientX, e.clientY);
+  }, { passive: false });
+  let fitQueued = false;
+  new ResizeObserver(() => {
+    if (!fitMode || fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(() => { fitQueued = false; fitCanvas(); });
+  }).observe(stageEl);
 
-  document.getElementById("pixelSize").addEventListener("input", fitCanvas);
+  // pan: hold Space and drag, or drag with the middle mouse button
+  let spaceDown = false, pan = null;
+  const typing = (t) => t && (t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable ||
+    (t.tagName === "INPUT" && !/^(checkbox|radio|range|button)$/.test(t.type)));
+  addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || typing(e.target)) return;
+    e.preventDefault();
+    if (!spaceDown) { spaceDown = true; stageEl.classList.add("pan-ready"); }
+  });
+  addEventListener("keyup", (e) => {
+    if (e.code !== "Space") return;
+    if (spaceDown) e.preventDefault();
+    spaceDown = false; stageEl.classList.remove("pan-ready");
+  });
+  addEventListener("blur", () => { spaceDown = false; stageEl.classList.remove("pan-ready"); });
+  stageEl.addEventListener("pointerdown", (e) => {
+    if (!(spaceDown || e.button === 1)) return;
+    e.preventDefault(); e.stopPropagation();              // capture phase: the canvas never sees it
+    pan = { x: e.clientX, y: e.clientY, l: stageEl.scrollLeft, t: stageEl.scrollTop };
+    stageEl.setPointerCapture(e.pointerId);
+    stageEl.classList.add("panning");
+  }, true);
+  stageEl.addEventListener("pointermove", (e) => {
+    if (!pan) return;
+    stageEl.scrollLeft = pan.l - (e.clientX - pan.x);
+    stageEl.scrollTop = pan.t - (e.clientY - pan.y);
+  });
+  const endPan = () => { pan = null; stageEl.classList.remove("panning"); };
+  stageEl.addEventListener("pointerup", endPan);
+  stageEl.addEventListener("pointercancel", endPan);
+
+  // hover readout: which board / line / bulb is under the cursor, and its colour
+  const HOVER_HINT = "Ctrl + scroll to zoom · Space + drag to pan";
+  function hoverAt(e) {
+    const el = document.getElementById("hoverTxt");
+    const r = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / cell), y = Math.floor((e.clientY - r.top) / cell);
+    if (x < 0 || y < 0 || x >= W || y >= H) { el.textContent = HOVER_HINT; return; }
+    const [cr, cg, cb] = rgbOf(F(), y * W + x);
+    const hex = "#" + [cr, cg, cb].map(v => (v * 17).toString(16).padStart(2, "0")).join("").toUpperCase();
+    const board = nBoards > 1 ? `board <b>${Math.floor(x / portsPer) + 1}</b> · ` : "";
+    el.innerHTML = `${board}line <b>${x % portsPer + 1}</b> · bulb <b>${y + 1}</b> · ` +
+      `<span style="display:inline-block;width:9px;height:9px;vertical-align:-1px;border:1px solid #fff3;background:${hex}"></span> ` +
+      `<b>${hex}</b> (R${cr} G${cg} B${cb})`;
+  }
+  cv.addEventListener("pointermove", hoverAt);
+  cv.addEventListener("pointerleave", () => { document.getElementById("hoverTxt").textContent = HOVER_HINT; });
+  document.getElementById("hoverTxt").textContent = HOVER_HINT;
 
   function rgbOf(buf, i) { return [buf[i * 3], buf[i * 3 + 1], buf[i * 3 + 2]]; }
   const css = ([r, g, b], a = 1) => `rgba(${r * 17},${g * 17},${b * 17},${a})`;
@@ -707,6 +897,10 @@
         cx.fillStyle = css(c);
         cx.fill();
       }
+    }
+    if (nBoards > 1) {                                  // where one controller's lines end
+      cx.fillStyle = "rgba(232,145,58,.55)";
+      for (let b = 1; b < nBoards; b++) cx.fillRect(b * portsPer * cell - 1, 0, 2, cv.height);
     }
     if (ghost) { // live preview of line/box drag
       cx.strokeStyle = "#e8913a"; cx.setLineDash([3, 3]);
@@ -843,19 +1037,132 @@
   }
   const dirty = (buf) => thumbCache.delete(buf);
 
+  // frame selection for duplicate / delete / drag; a single selection follows fIdx
+  let selF = new Set(), selAnchor = 0;
+  const thumbScale = () => Math.max(1, Math.min(4, Math.floor(80 / H), Math.floor(240 / W)));
+  function selectedFrames() {
+    const n = D().frames.length;
+    const list = [...selF].filter(i => i < n).sort((a, b) => a - b);
+    return list.length ? list : [fIdx];
+  }
+  // move frames `idxs` so they sit before the frame that was at index `to` (to = length → end)
+  function moveFrames(idxs, to) {
+    const d = D(), cur = d.frames[fIdx], set = new Set(idxs);
+    const moving = idxs.map(i => d.frames[i]);
+    const rest = d.frames.filter((_, i) => !set.has(i));
+    const at = to - idxs.filter(i => i < to).length;
+    rest.splice(at, 0, ...moving);
+    d.frames = rest; d.gen = false;
+    fIdx = rest.indexOf(cur);
+    selF = new Set(moving.map((_, k) => at + k)); selAnchor = at;
+  }
+  // HTML5 drag-and-drop shared by the frame strip and the show row
+  function dropSide(e, el) {
+    const r = el.getBoundingClientRect();
+    return e.clientX < r.left + r.width / 2 ? "before" : "after";
+  }
+  function clearDrop(box) {
+    box.querySelectorAll(".drop-before,.drop-after,.dragging").forEach(n => n.classList.remove("drop-before", "drop-after", "dragging"));
+  }
+  function makeSortable(node, box, kind, i, onDrop) {
+    node.draggable = true;
+    node.addEventListener("dragstart", (e) => {
+      if (timer !== null) { e.preventDefault(); return; }
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", `${kind}:${i}`);
+      box.dataset.drag = kind; box.dataset.from = i;
+      node.classList.add("dragging");
+    });
+    node.addEventListener("dragover", (e) => {
+      if (box.dataset.drag !== kind) return;
+      e.preventDefault();
+      const side = dropSide(e, node);
+      node.classList.toggle("drop-before", side === "before");
+      node.classList.toggle("drop-after", side === "after");
+    });
+    node.addEventListener("dragleave", () => node.classList.remove("drop-before", "drop-after"));
+    node.addEventListener("drop", (e) => {
+      if (box.dataset.drag !== kind) return;
+      e.preventDefault();
+      const to = dropSide(e, node) === "before" ? i : i + 1;
+      const from = +box.dataset.from;
+      delete box.dataset.drag; clearDrop(box);
+      pushUndo(); onDrop(from, to);
+    });
+    node.addEventListener("dragend", () => { delete box.dataset.drag; clearDrop(box); });
+  }
+
   function strip() {
     const el = document.getElementById("strip");
+    const n = D().frames.length;
+    selF = new Set([...selF].filter(i => i < n));
+    if (selF.size <= 1) selF = new Set([fIdx]);
     el.innerHTML = "";
+    const s = thumbScale();
     D().frames.forEach((f, i) => {
       const b = document.createElement("button");
-      b.className = "cell" + (i === fIdx ? " on" : "");
-      b.appendChild(thumb(f, 2));
+      b.className = "cell" + (i === fIdx ? " on" : selF.has(i) ? " sel" : "");
+      b.appendChild(thumb(f, s));
       const tag = document.createElement("i"); tag.textContent = i + 1; b.appendChild(tag);
-      b.onclick = () => { fIdx = i; draw(); strip(); };
+      b.onclick = (e) => {
+        if (e.shiftKey) {
+          const [a, z] = [Math.min(selAnchor, i), Math.max(selAnchor, i)];
+          selF = new Set(Array.from({ length: z - a + 1 }, (_, k) => a + k));
+        } else if (e.ctrlKey || e.metaKey) {
+          if (selF.has(i) && selF.size > 1) selF.delete(i); else selF.add(i);
+          selAnchor = i;
+        } else { selF = new Set([i]); selAnchor = i; }
+        fIdx = i; draw(); strip();
+      };
+      makeSortable(b, el, "frame", i, (from, to) => {
+        const idxs = selF.has(from) ? selectedFrames() : [from];
+        moveFrames(idxs, to); draw(); strip(); dlist();
+      });
       el.appendChild(b);
     });
     el.children[fIdx]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const scrub = document.getElementById("scrub");
+    scrub.max = n; scrub.value = fIdx + 1; scrub.disabled = n < 2;
+    updateTlInfo();
     stats();
+  }
+  const msPerFrameNow = (d) =>
+    Math.max(1, Math.round(d.speed * Math.max(.05, +document.getElementById("calib").value || 2)));
+  function updateTlInfo() {
+    const d = D(), ms = msPerFrameNow(d), n = d.frames.length;
+    const sel = selF.size > 1 ? ` · <b>${selF.size}</b> selected` : "";
+    const info = document.getElementById("tlInfo");
+    info.innerHTML = `frame <b>${fIdx + 1}</b> / ${n}${sel} · ${ms} ms · ${(n * ms / 1000).toFixed(2)} s`;
+    info.title = `${(1000 / ms).toFixed(1)} fps in the preview`;
+  }
+
+  // show order: every design as a chip, in playback order; drag to reorder
+  function showRow() {
+    const el = document.getElementById("showRow");
+    el.replaceChildren();
+    const total = designs.reduce((a, d) => a + d.frames.length * msPerFrameNow(d) * d.repeat, 0);
+    const lbl = document.createElement("span");
+    lbl.className = "show-lbl";
+    lbl.textContent = `SHOW · ${designs.length} design${designs.length > 1 ? "s" : ""} · ${(total / 1000).toFixed(1)} s`;
+    el.appendChild(lbl);
+    designs.forEach((d, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "show-chip" + (i === dIdx ? " on" : "");
+      b.title = `${d.name} — ${d.frames.length} frames, plays ${d.repeat}× · drag to reorder`;
+      const name = document.createElement("span"); name.textContent = `${i + 1}. ${d.name}`;
+      const meta = document.createElement("em"); meta.textContent = `${d.frames.length}f ×${d.repeat}`;
+      b.append(name, meta);
+      b.onclick = () => { dIdx = i; fIdx = 0; syncPlayback(); draw(); strip(); dlist(); };
+      makeSortable(b, el, "design", i, (from, to) => {
+        const cur = designs[dIdx], [moved] = designs.splice(from, 1);
+        designs.splice(to > from ? to - 1 : to, 0, moved);
+        dIdx = designs.indexOf(cur);
+        dlist();
+      });
+      el.appendChild(b);
+    });
+    el.querySelector(".show-chip.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   function moveDesign(i, dir) {
@@ -927,6 +1234,7 @@
       el.appendChild(row);
     });
     syncMergeOptions();
+    showRow();
     stats();
   }
 
@@ -939,6 +1247,8 @@
       `flash use <b>${(size / 8388608 * 100).toFixed(2)}%</b>`;
     document.getElementById("fbytes").textContent = frameBytes();
     document.getElementById("rulR").textContent = px();
+    document.getElementById("boardSetupTxt").textContent =
+      `· ${portsPer}×${H}${nBoards > 1 ? ` ×${nBoards}` : ""}`;
     ctrlTxt();
   }
   function ctrlTxt() {
@@ -1083,29 +1393,72 @@
     const button = e.currentTarget;
     const timeline = button.closest(".timeline");
     const expanded = timeline.classList.toggle("collapsed") === false;
+    button.textContent = expanded ? "▾" : "▴";
     button.setAttribute("aria-expanded", String(expanded));
-    button.setAttribute("aria-label", `${expanded ? "Close" : "Open"} Frames box`);
-    button.title = `${expanded ? "Close" : "Open"} Frames box`;
+    button.setAttribute("aria-label", `${expanded ? "Close" : "Open"} Timeline`);
+    button.title = `${expanded ? "Close" : "Open"} Timeline`;
   };
   document.querySelectorAll("[data-collapse-toggle]").forEach(button => {
     button.onclick = () => {
       const panel = button.closest("aside, .rail");
       const shell = document.querySelector(".shell");
       const expanded = panel.classList.toggle("collapsed") === false;
-      const side = panel.matches("aside") ? "left" : "right";
-      shell.classList.toggle(`${side}-collapsed`, !expanded);
+      const left = panel.matches("aside");
+      shell.classList.toggle(`${left ? "left" : "right"}-collapsed`, !expanded);
+      button.textContent = (left === expanded) ? "«" : "»";
       button.setAttribute("aria-expanded", String(expanded));
-      const panelName = panel.querySelector("h2").textContent.trim();
-      button.setAttribute("aria-label", `${expanded ? "Close" : "Open"} ${panelName} panel`);
-      button.title = `${expanded ? "Close" : "Open"} ${panelName} panel`;
+      const name = button.dataset.name;
+      button.setAttribute("aria-label", `${expanded ? "Close" : "Open"} ${name} panel`);
+      button.title = `${expanded ? "Close" : "Open"} ${name} panel`;
     };
   });
 
+  // right-rail tabs (remembered across reloads)
+  const TAB_KEY = "boardStudioTab";
+  function showTab(name) {
+    const tabs = [...document.querySelectorAll(".tabs [data-tab]")];
+    if (!tabs.some(t => t.dataset.tab === name)) name = tabs[0].dataset.tab;
+    tabs.forEach(t => {
+      const on = t.dataset.tab === name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll(".tab-panel").forEach(p => { p.hidden = p.dataset.panel !== name; });
+    try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* storage unavailable */ }
+  }
+  document.querySelectorAll(".tabs [data-tab]").forEach(t => { t.onclick = () => showTab(t.dataset.tab); });
+  try { showTab(localStorage.getItem(TAB_KEY)); } catch (e) { showTab(); }
+
+  // board setup dialog
+  const boardDlg = document.getElementById("boardDlg");
+  document.getElementById("boardSetupBtn").onclick = () => boardDlg.showModal();
+  document.getElementById("boardDlgClose").onclick = () => boardDlg.close();
+  boardDlg.addEventListener("click", (e) => { if (e.target === boardDlg) boardDlg.close(); });
+
+  // transport + scrubber
+  const goFrame = (i) => { fIdx = Math.max(0, Math.min(i, D().frames.length - 1)); draw(); strip(); };
+  document.getElementById("tFirst").onclick = () => goFrame(0);
+  document.getElementById("tPrev").onclick = () => goFrame(fIdx - 1);
+  document.getElementById("tNext").onclick = () => goFrame(fIdx + 1);
+  document.getElementById("tLast").onclick = () => goFrame(D().frames.length - 1);
+  document.getElementById("scrub").oninput = (e) => goFrame(+e.target.value - 1);
+
   document.getElementById("addF").onclick = () => { D().frames.splice(++fIdx, 0, blank()); draw(); strip(); dlist(); };
-  document.getElementById("dupF").onclick = () => { D().frames.splice(fIdx + 1, 0, F().slice()); fIdx++; draw(); strip(); dlist(); };
+  document.getElementById("dupF").onclick = () => {
+    const idxs = selectedFrames(), end = idxs[idxs.length - 1] + 1;
+    D().frames.splice(end, 0, ...idxs.map(i => D().frames[i].slice()));
+    selF = new Set(idxs.map((_, k) => end + k)); selAnchor = end;
+    fIdx = end; draw(); strip(); dlist();
+  };
   document.getElementById("delF").onclick = () => {
-    if (D().frames.length === 1) { D().frames[0] = blank(); }
-    else { D().frames.splice(fIdx, 1); fIdx = Math.min(fIdx, D().frames.length - 1); }
+    const idxs = selectedFrames(), d = D();
+    if (idxs.length >= d.frames.length) { d.frames = [blank()]; fIdx = 0; }
+    else {
+      const gone = new Set(idxs);
+      d.frames = d.frames.filter((_, i) => !gone.has(i));
+      fIdx = Math.min(idxs[0], d.frames.length - 1);
+    }
+    selF = new Set([fIdx]); selAnchor = fIdx;
     draw(); strip(); dlist();
   };
   // halving the frame count doubles playback speed EVERYWHERE — including on
@@ -1158,6 +1511,7 @@
     const ms = Math.max(1, Math.round(v * calib()));
     document.getElementById("speedTxt").textContent =
       `· ${v} → ${ms} ms/frame · ${(1000 / ms).toFixed(1)} fps`;
+    updateTlInfo(); showRow();
   };
   // preview-only calibration: persist across reloads so it doesn't silently
   // snap back to the hardcoded default (and quietly double/halve every
@@ -1177,7 +1531,7 @@
     speedTxt();
   }
   document.getElementById("speed").oninput = (e) => { D().speed = +e.target.value; speedTxt(); };
-  document.getElementById("repeat").oninput = (e) => { D().repeat = Math.max(1, Math.min(255, +e.target.value)); };
+  document.getElementById("repeat").oninput = (e) => { D().repeat = Math.max(1, Math.min(255, +e.target.value)); showRow(); };
 
   // ───────────────────────── play ─────────────────────────
   // rAF + time accumulator instead of setInterval: browsers clamp intervals to
@@ -1192,8 +1546,8 @@
   function stop() {
     if (timer !== null) cancelAnimationFrame(timer);
     timer = null; mode = null; acc = 0; lastT = 0;
-    playBtn.textContent = "▶ Play design"; playBtn.classList.remove("on");
-    allBtn.textContent = "▶▶ Play show"; allBtn.classList.remove("on");
+    playBtn.textContent = "▶ Play"; playBtn.classList.remove("on");
+    allBtn.textContent = "▶▶ Show"; allBtn.classList.remove("on");
   }
 
   function restart() { acc = 0; }                        // speed is re-read every tick
@@ -3379,6 +3733,13 @@ Interpret this/it as current design/frame; all/everything as all designs. Preser
     if (map[e.key]) document.querySelector(`[data-tool="${map[e.key]}"]`).click();
     if (e.key === "ArrowRight") { fIdx = Math.min(fIdx + 1, D().frames.length - 1); draw(); strip(); }
     if (e.key === "ArrowLeft") { fIdx = Math.max(fIdx - 1, 0); draw(); strip(); }
+    if (e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Home") { e.preventDefault(); goFrame(0); }
+    if (e.key === "End") { e.preventDefault(); goFrame(D().frames.length - 1); }
+    if (e.key === "Delete") { pushUndo(); document.getElementById("delF").click(); }
+    if (e.key === "+" || e.key === "=") zoomTo(zoomStep(1));
+    if (e.key === "-") zoomTo(zoomStep(-1));
+    if (e.key === "0") { fitMode = true; fitCanvas(); }
   });
 })();
 </script>
